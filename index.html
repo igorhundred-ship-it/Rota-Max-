@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2b">
+<title>RotaMax — Radar de entregas</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--bg:#0b1220;--panel:#121f31;--panel2:#1a2b40;--line:#2a3d54;--text:#f4f7fb;--muted:#9fb0c4;--green:#35d07f;--orange:#ffbd69;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2b,#0b1220 360px);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:17px 13px 36px}.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.brand{display:flex;align-items:center;gap:10px}.logo{width:44px;height:44px;border-radius:14px;background:var(--green);display:grid;place-items:center;color:#082116;font-size:25px;font-weight:900}.brand h1{font-size:22px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.pill{border:1px solid #276548;background:#123629;color:#8df0b8;padding:7px 9px;border-radius:99px;font-size:10px;font-weight:800;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px}.card,.section{background:rgba(18,31,49,.97);border:1px solid var(--line);border-radius:16px;padding:14px}.stat small{color:var(--muted);display:block;font-size:11px}.stat strong{display:block;font-size:21px;margin-top:5px}.green{color:var(--green)}.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:12px}.section{margin-bottom:12px}h2{font-size:16px;margin:0 0 11px}.muted{color:var(--muted)}label{display:block;color:#c3d0df;font-size:12px;margin:9px 0 5px}input,select{width:100%;background:#0c1726;color:var(--text);border:1px solid #344a63;border-radius:10px;padding:10px;font:inherit;min-width:0}input:focus,select:focus{outline:2px solid #35d07f66;border-color:var(--green)}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn{border:0;border-radius:10px;padding:11px 13px;background:var(--green);color:#062115;font-weight:800;font-size:13px;cursor:pointer}.btn.secondary{background:#243950;color:#e9f1f9;border:1px solid #3a526c}.btn.ghost{background:transparent;color:#c8d5e4;border:1px solid #40536a}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:9px}.order{border:1px solid var(--line);border-radius:11px;padding:11px;margin-top:8px;background:#0e1a2a}.orderhead{display:flex;justify-content:space-between;gap:7px}.order strong{font-size:13px}.tag{font-size:10px;border-radius:99px;padding:4px 7px;background:#243950;color:#cbd9e8;white-space:nowrap}.money{color:var(--green);font-weight:800}.order p{margin:6px 0 0;font-size:11px;color:var(--muted);line-height:1.45}.empty{border:1px dashed #40536a;border-radius:11px;padding:15px;text-align:center;color:var(--muted);font-size:12px}.route{border:1px solid #276548;background:linear-gradient(120deg,#102b26,#102032);border-radius:12px;padding:12px;margin-top:8px}.route h3{font-size:13px;margin:0 0 7px}.route .big{font-size:20px;color:var(--green);font-weight:850}.route p{font-size:11px;color:#bfd0df;margin:5px 0}.switchrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.switch{position:relative;width:48px;height:27px;flex:0 0 auto}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#45566a;border-radius:99px;cursor:pointer}.slider:before{content:"";position:absolute;width:19px;height:19px;left:4px;top:4px;background:white;border-radius:50%;transition:.2s}.switch input:checked+.slider{background:#1b9e60}.switch input:checked+.slider:before{transform:translateX(21px)}#map{height:350px;border-radius:12px;border:1px solid var(--line);z-index:1}.mapnote{font-size:10px;color:var(--muted);margin:7px 0 0}.notice{display:none;background:#153d30;border:1px solid #28724e;color:#baf5d2;border-radius:11px;padding:11px;margin:9px 0;font-size:12px;line-height:1.45}.notice.show{display:block}.warn{background:#3b2b18;border-color:#765327;color:#ffe0b4}.footer{text-align:center;color:#72859b;font-size:10px;padding:12px}
+
+.destinationGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.goalResult{background:#102b26;border:1px solid #276548;border-radius:12px;padding:12px;margin-top:10px}.goalResult strong{color:var(--green);font-size:20px}.goalResult p{margin:5px 0;color:#c4d6e5;font-size:12px}.mini{font-size:11px;color:var(--muted);line-height:1.5}
+
+@media(max-width:700px){.layout{grid-template-columns:1fr}.destinationGrid{grid-template-columns:1fr 1fr}.stats{gap:6px}.card{padding:11px}.stat strong{font-size:18px}#map{height:310px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand"><div class="logo">↗</div><div><h1>RotaMax</h1><p>Radar inteligente de entregas</p></div></div><span class="pill">HTML • TESTE</span></header>
+<div class="stats">
+ <div class="card stat"><small>Ganhos cadastrados</small><strong id="total">R$ 0,00</strong></div>
+ <div class="card stat"><small>Pedidos aceitos</small><strong id="acceptedCount">0</strong></div>
+ <div class="card stat"><small>Novas ofertas</small><strong id="offerCount">0</strong></div>
+</div>
+<section class="section">
+ <div class="switchrow"><div><h2 style="margin-bottom:3px">Radar RotaMax</h2><div class="muted" style="font-size:11px" id="radarStatus">Desligado — ligue para analisar os pedidos cadastrados.</div></div><label class="switch"><input type="checkbox" id="radar"><span class="slider"></span></label></div>
+ <div class="actions"><button class="btn secondary" id="gps">Usar minha localização</button><button class="btn ghost" id="notify">Ativar alertas</button></div>
+ <div id="alert" class="notice"></div>
+ <p class="hint">O radar compara cada nova oferta cadastrada com seus pedidos aceitos e avisa quando a retirada ou entrega fica próxima. Para GPS, permita o acesso à localização no navegador.</p>
+</section>
+<section class="section">
+ <h2>📍 Meu destino</h2>
+ <p class="hint">Escolha para onde você quer ir. O RotaMax calcula a distância por ruas a partir da sua localização GPS e desenha o trajeto no mapa.</p>
+ <label for="destination">Endereço ou lugar de destino</label>
+ <input id="destination" placeholder="Ex.: Avenida Paulista, São Paulo">
+ <div class="actions"><button class="btn" id="searchDestination" type="button">Selecionar destino</button><button class="btn secondary" id="clearDestination" type="button">Limpar destino</button></div>
+ <div id="destinationResult" class="hint">Ainda não há destino selecionado. Primeiro permita o GPS em “Usar minha localização”.</div>
+</section>
+<div class="layout">
+<main>
+ <section class="section">
+  <h2>＋ Cadastrar pedido</h2>
+  <form id="form">
+   <label>Aplicativo</label><select id="platform"><option>iFood</option><option>99Food</option><option>Keeta</option><option>Lalamove</option><option>Uber</option><option>Uber Eats</option><option>Outro</option></select>
+   <label>Nome / identificação</label><input id="name" placeholder="Ex.: Pedido 123" required>
+   <div class="row"><div><label>Valor (R$)</label><input id="price" type="number" min="0" step=".01" placeholder="15,00" required></div><div><label>Prazo (minutos)</label><input id="deadline" type="number" min="1" placeholder="45"></div></div>
+   <label>Retirada — latitude / longitude</label><div class="row"><input id="px" type="number" step="any" placeholder="-23.5505" required><input id="py" type="number" step="any" placeholder="-46.6333" required></div>
+   <label>Entrega — latitude / longitude</label><div class="row"><input id="dx" type="number" step="any" placeholder="-23.5600" required><input id="dy" type="number" step="any" placeholder="-46.6400" required></div>
+   <label>Status</label><select id="status"><option value="offer">Nova oferta (ainda não aceitei)</option><option value="accepted">Já aceitei este pedido</option></select>
+   <div class="actions"><button class="btn" type="submit">Adicionar ao radar</button><button class="btn secondary" type="button" id="demo">Carregar exemplo</button></div>
+   <p class="hint">Coordenadas podem ser copiadas do Google Maps. Os exemplos são fictícios.</p>
+  </form>
+ </section>
+ <section class="section"><div class="switchrow"><h2>Pedidos monitorados</h2><button class="btn ghost" id="clear">Limpar</button></div><div id="orders" class="empty">Nenhum pedido cadastrado.</div></section>
+
+ <section class="section">
+  <h2>◎ Escolher destino</h2>
+  <p class="mini">Defina para onde você quer ir. O RotaMax calcula a distância estimada a partir da sua localização GPS ou de uma origem informada.</p>
+  <label>Nome do destino</label><input id="destName" placeholder="Ex.: Shopping, casa, região onde quero trabalhar">
+  <label>Origem — latitude / longitude (opcional se usar GPS)</label>
+  <div class="destinationGrid"><input id="originLat" type="number" step="any" placeholder="Latitude de origem"><input id="originLng" type="number" step="any" placeholder="Longitude de origem"></div>
+  <label>Destino — latitude / longitude</label>
+  <div class="destinationGrid"><input id="destLat" type="number" step="any" placeholder="Latitude do destino"><input id="destLng" type="number" step="any" placeholder="Longitude do destino"></div>
+  <div class="actions"><button class="btn" id="calcDestination" type="button">Calcular distância</button><button class="btn secondary" id="useGpsOrigin" type="button">Usar meu GPS como origem</button></div>
+  <div id="destinationResult" class="goalResult" style="display:none"></div>
+  <p class="hint">Nesta versão, a distância é calculada em linha reta. Para distância real por ruas e tempo de viagem, será necessária uma API de rotas.</p>
+ </section>
+ <section class="section">
+  <h2>◎ Calculadora de metas</h2>
+  <p class="mini">Informe quanto quer ganhar e seu horário de trabalho. O RotaMax calcula quanto precisa faturar por hora.</p>
+  <label>Minha meta de ganhos (R$)</label><input id="goalAmount" type="number" min="1" step=".01" placeholder="Ex.: 250">
+  <div class="row">
+   <div><label>Que horas começo?</label><input id="workStart" type="time" value="08:00"></div>
+   <div><label>Que horas termino?</label><input id="workEnd" type="time" value="18:00"></div>
+  </div>
+  <div class="actions"><button class="btn" id="calcGoal" type="button">Calcular minha meta</button></div>
+  <div id="goalResult" class="goalResult" style="display:none"></div>
+  <p class="hint">O cálculo usa o total dos pedidos marcados como aceitos nesta página. Não desconta combustível, alimentação, manutenção ou taxas.</p>
+ </section>
+
+</main>
+<aside>
+ <section class="section"><h2>Mapa das entregas</h2><div id="map"></div><p class="mapnote">Mapa © OpenStreetMap. Os marcadores mostram retirada e entrega dos pedidos cadastrados. O traçado não é uma rota viária.</p></section>
+ <section class="section"><h2>Oportunidades próximas</h2><label>Raio de proximidade: <b id="radiusText">1,5 km</b></label><input id="radius" type="range" min=".2" max="5" step=".1" value="1.5"><div id="matches" class="empty" style="margin-top:10px">Ligue o radar e cadastre ofertas e pedidos aceitos.</div></section>
+ <section class="section">
+  <h2>🎯 Calculadora de metas</h2>
+  <p class="hint">Defina quanto quer ganhar e seu horário de trabalho. O RotaMax calcula quanto falta e quanto precisa faturar por hora.</p>
+  <label for="goal">Minha meta do dia (R$)</label><input id="goal" type="number" min="0" step=".01" placeholder="200">
+  <label for="earned">Quanto já ganhei hoje (R$)</label><input id="earned" type="number" min="0" step=".01" placeholder="0">
+  <div class="row"><div><label for="shiftStart">Começo do trabalho</label><input id="shiftStart" type="time" value="08:00"></div><div><label for="shiftEnd">Fim do trabalho</label><input id="shiftEnd" type="time" value="18:00"></div></div>
+  <div class="actions"><button class="btn" id="calcGoal" type="button">Calcular minha meta</button></div>
+  <div id="goalResult" class="empty" style="margin-top:10px">Preencha sua meta e seu horário para ver o planejamento.</div>
+ </section>
+</aside>
+</div>
+<div class="footer">RotaMax • Protótipo demonstrativo. Não conectado aos aplicativos de entrega.</div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const $=id=>document.getElementById(id), fmt=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
+let orders=[], userPos=null, radarOn=false, seenAlerts=new Set();
+try{orders=JSON.parse(localStorage.getItem('rotamax_v2_orders')||'[]')}catch(e){}
+const map=L.map('map').setView([-23.5505,-46.6333],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+let markers=[], destinationMarker=null, roadLine=null, destinationCoords=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const km=(a,b,c,d)=>{const R=6371,rad=x=>x*Math.PI/180,dl=rad(c-a),dn=rad(d-b),q=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
+function persist(){localStorage.setItem('rotamax_v2_orders',JSON.stringify(orders));render();if(radarOn)analyze(true)}
+function render(){
+ $('total').textContent=fmt(orders.filter(o=>o.status==='accepted').reduce((s,o)=>s+o.price,0));
+ $('acceptedCount').textContent=orders.filter(o=>o.status==='accepted').length;
+ $('offerCount').textContent=orders.filter(o=>o.status==='offer').length;
+ $('orders').className=orders.length?'':'empty';
+ $('orders').innerHTML=orders.length?orders.slice().reverse().map(o=>`<div class="order"><div class="orderhead"><strong>${esc(o.name)} · ${esc(o.platform)}</strong><span class="money">${fmt(o.price)}</span></div><p><span class="tag">${o.status==='accepted'?'ACEITO':'OFERTA'}</span><br>Retirada: ${o.px.toFixed(4)}, ${o.py.toFixed(4)}<br>Entrega: ${o.dx.toFixed(4)}, ${o.dy.toFixed(4)}${o.deadline?'<br>Prazo: '+o.deadline+' min':''}</p><div class="actions">${o.status==='offer'?`<button class="btn secondary" onclick="acceptOrder('${o.id}')">Marcar como aceito</button>`:''}<button class="btn ghost" onclick="deleteOrder('${o.id}')">Remover</button></div></div>`).join(''):'Nenhum pedido cadastrado.';
+ markers.forEach(m=>map.removeLayer(m));markers=[];
+ orders.forEach(o=>{let a=L.marker([o.px,o.py]).addTo(map).bindPopup(`<b>Retirada: ${esc(o.name)}</b><br>${esc(o.platform)}`);let b=L.marker([o.dx,o.dy]).addTo(map).bindPopup(`<b>Entrega: ${esc(o.name)}</b><br>${esc(o.platform)}`);markers.push(a,b)});
+ if(userPos){let m=L.circleMarker([userPos.lat,userPos.lng],{radius:8,color:'#fff',weight:2,fillColor:'#2563eb',fillOpacity:1}).addTo(map).bindPopup('Sua localização');markers.push(m)}
+}
+window.deleteOrder=id=>{orders=orders.filter(o=>o.id!==id);persist()};
+window.acceptOrder=id=>{let o=orders.find(x=>x.id===id);if(o){o.status='accepted';persist();showAlert('Pedido marcado como aceito. O radar vai comparar novas ofertas com ele.',false)}};
+function showAlert(msg,warn=true){$('alert').textContent=msg;$('alert').className='notice show'+(warn?' warn':'');}
+function analyze(notifyNew=false){
+ const accepted=orders.filter(o=>o.status==='accepted'), offers=orders.filter(o=>o.status==='offer'), radius=Number($('radius').value), hits=[];
+ for(const offer of offers){let best=null;
+  for(const a of accepted){
+   const nearPickup=km(offer.px,offer.py,a.dx,a.dy);
+   const nearDrop=km(offer.dx,offer.dy,a.dx,a.dy);
+   const nearOrigin=km(offer.px,offer.py,a.px,a.py);
+   const d=Math.min(nearPickup,nearDrop,nearOrigin);
+   if(d<=radius&&(!best||d<best.distance))best={accepted:a,distance:d,nearPickup,nearDrop,nearOrigin};
+  }
+  if(best)hits.push({offer,...best});
+ }
+ $('matches').className=hits.length?'':'empty';
+ $('matches').innerHTML=hits.length?hits.map(h=>`<div class="route"><h3>Oferta próxima do seu percurso</h3><div class="big">${fmt(h.offer.price)}</div><p><b>${esc(h.offer.name)}</b> (${esc(h.offer.platform)})</p><p>Perto do pedido aceito: <b>${esc(h.accepted.name)}</b></p><p>Proximidade estimada: ${h.distance.toFixed(2)} km em linha reta.</p><p>Receita bruta se aceitar: <b>${fmt(h.offer.price+h.accepted.price)}</b></p><p>Confira o prazo, a distância real por ruas e se as coletas são compatíveis antes de aceitar.</p></div>`).join(''):'Nenhuma oferta próxima dos pedidos aceitos no raio escolhido.';
+ $('radarStatus').textContent=radarOn?`Ligado • analisando ${offers.length} oferta(s) contra ${accepted.length} pedido(s) aceito(s).`:'Desligado — ligue para analisar os pedidos cadastrados.';
+ if(notifyNew&&hits.length){let fresh=hits.filter(h=>!seenAlerts.has(h.offer.id));fresh.forEach(h=>seenAlerts.add(h.offer.id));if(fresh.length){showAlert(`Nova oportunidade: ${fresh.map(h=>h.offer.name).join(', ')} está perto de uma entrega que você já aceitou.`,false);if('Notification'in window&&Notification.permission==='granted')new Notification('RotaMax: oferta próxima',{body:fresh[0].offer.name+' está perto do seu percurso.'});}}
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();let o={id:Date.now().toString()+Math.random().toString(16).slice(2),platform:$('platform').value,name:$('name').value.trim(),price:Number($('price').value),deadline:Number($('deadline').value)||null,px:Number($('px').value),py:Number($('py').value),dx:Number($('dx').value),dy:Number($('dy').value),status:$('status').value};
+ if(!o.name||![o.price,o.px,o.py,o.dx,o.dy].every(Number.isFinite)||o.price<0||Math.abs(o.px)>90||Math.abs(o.dx)>90||Math.abs(o.py)>180||Math.abs(o.dy)>180){alert('Confira os campos e as coordenadas.');return}
+ orders.push(o);seenAlerts.delete(o.id);persist();e.target.reset();if(radarOn)analyze(true);
+});
+$('radar').addEventListener('change',e=>{radarOn=e.target.checked;analyze(false);if(radarOn)showAlert('Radar ligado. Ele compara os pedidos cadastrados nesta página enquanto ela estiver aberta.',false);else showAlert('Radar desligado.',true)});
+$('radius').addEventListener('input',()=>{$('radiusText').textContent=Number($('radius').value).toFixed(1).replace('.',',')+' km';if(radarOn)analyze(false)});
+$('gps').onclick=()=>{if(!navigator.geolocation){showAlert('Este navegador não oferece geolocalização.',true);return}navigator.geolocation.getCurrentPosition(pos=>{userPos={lat:pos.coords.latitude,lng:pos.coords.longitude};$('originLat').value=userPos.lat.toFixed(6);$('originLng').value=userPos.lng.toFixed(6);map.setView([userPos.lat,userPos.lng],14);render();showAlert('Localização recebida. O ponto azul mostra sua posição aproximada.',false)},()=>showAlert('Não foi possível acessar o GPS. Confira a permissão de localização e use HTTPS ou localhost.',true),{enableHighAccuracy:true,timeout:12000})};
+$('notify').onclick=async()=>{if(!('Notification'in window)){showAlert('Este navegador não suporta notificações web.',true);return}let p=await Notification.requestPermission();showAlert(p==='granted'?'Alertas do navegador autorizados.':'Permissão de notificações não concedida.',p!=='granted')};
+$('clear').onclick=()=>{if(confirm('Apagar todos os pedidos salvos?')){orders=[];seenAlerts.clear();persist();$('matches').textContent='Lista limpa.'}};
+$('demo').onclick=()=>{let t=Date.now();orders.push({id:t+'1',platform:'iFood',name:'Pedido aceito A',price:14,deadline:40,px:-23.5505,py:-46.6333,dx:-23.5580,dy:-46.6400,status:'accepted'},{id:t+'2',platform:'Keeta',name:'Nova oferta B',price:11,deadline:50,px:-23.5590,py:-46.6410,dx:-23.5650,dy:-46.6460,status:'offer'},{id:t+'3',platform:'Lalamove',name:'Oferta distante C',price:22,deadline:60,px:-23.5900,py:-46.6900,dx:-23.6000,dy:-46.7000,status:'offer'});persist();map.fitBounds(L.latLngBounds(orders.flatMap(o=>[[o.px,o.py],[o.dx,o.dy]])),
